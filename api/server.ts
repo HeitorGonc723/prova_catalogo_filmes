@@ -40,7 +40,8 @@ function toMovie(row: MovieRow): Movie {
 //   1. Busque todos os filmes.
 //   2. Responda 200 com o array normalizado: movies.map(toMovie).
 app.get("/movies", async (req: Request, res: Response) => {
-  res.status(501).json({ message: "TODO: implementar GET /movies" });
+  const movies:MovieRow[]=await db("movies").select("*");
+  res.status(200).json(movies.map(toMovie));
 });
 
 // TODO (aluno): implementar GET /movies/:id
@@ -49,7 +50,12 @@ app.get("/movies", async (req: Request, res: Response) => {
 //   2. Se não existir, responda 404 com { message: 'Filme não encontrado' }.
 //   3. Se existir, responda 200 com toMovie(movie).
 app.get("/movies/:id", async (req: Request, res: Response) => {
-  res.status(501).json({ message: "TODO: implementar GET /movies/:id" });
+  const{id} = req.params;
+  const movie:MovieRow = await db("movies").where({id}).first();
+  if(!movie){
+    return res.status(404).json({message:'Filme não encontrado' });
+  }
+  res.status(200).json(toMovie(movie));
 });
 
 // TODO (aluno): implementar POST /movies
@@ -60,8 +66,10 @@ app.get("/movies/:id", async (req: Request, res: Response) => {
 //      O insert() no MySQL retorna apenas [insertId] — é preciso
 //      reconsultar o registro para devolver o objeto completo.
 //   3. Responda 201 com toMovie(movie).
-app.post("/movies", async (req: Request, res: Response) => {
-  res.status(501).json({ message: "TODO: implementar POST /movies" });
+app.post("/movies", validate(movieSchema), async (req: Request, res: Response) => {
+  const[insertId] = await db("movies").insert(req.body);
+  const movie : MovieRow = await db("movies").where({id:insertId}).first();
+   res.status(201).json(toMovie(movie));
 });
 
 // TODO (aluno): implementar PUT /movies/:id
@@ -71,8 +79,14 @@ app.post("/movies", async (req: Request, res: Response) => {
 //      se não existir, responda 404 com { message: 'Filme não encontrado' }.
 //   3. Atualize o registro.
 //   4. Reconsulte o registro atualizado e responda 200 com toMovie(movie).
-app.put("/movies/:id", async (req: Request, res: Response) => {
-  res.status(501).json({ message: "TODO: implementar PUT /movies/:id" });
+app.put("/movies/:id", validate(movieSchema), async (req: Request, res: Response) => {
+  const{id} = req.params;
+  const existing : MovieRow | undefined = await db("movies").where({id}).first();
+  if(!existing){
+    return res.status(404).json({message: 'Filme não encontrado'});
+  }
+  await db('movies').where({id}).first();
+  res.status(201).json(toMovie(existing));
 });
 
 // TODO (aluno): implementar DELETE /movies/:id
@@ -82,7 +96,19 @@ app.put("/movies/:id", async (req: Request, res: Response) => {
 //   2. Remova o registro.
 //   3. Responda 204 sem corpo.
 app.delete("/movies/:id", async (req: Request, res: Response) => {
-  res.status(501).json({ message: "TODO: implementar DELETE /movies/:id" });
+const { id } =req.params
+
+  const userExists = await db.select('*').from('users').where({ id })
+
+  if (userExists.length === 0) {
+    return res.status(400).json({ message: "Filme não encontrado!" })
+  }
+
+  const deleteUser = await db.delete().from('users').where({ id })
+
+  console.log('Remover', deleteUser)
+
+return res.status(204)
 });
 
 app.listen(PORT, () => {
