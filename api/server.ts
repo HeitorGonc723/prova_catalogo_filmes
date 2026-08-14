@@ -96,19 +96,21 @@ app.put("/movies/:id", validate(movieSchema), async (req: Request, res: Response
 //   2. Remova o registro.
 //   3. Responda 204 sem corpo.
 app.delete("/movies/:id", async (req: Request, res: Response) => {
-const { id } =req.params
+  const { id } = req.params;
 
-  const userExists = await db.select('*').from('users').where({ id })
+  const existing: MovieRow | undefined = await db("movies")
+    .where({ id })
+    .first();
 
-  if (userExists.length === 0) {
-    return res.status(400).json({ message: "Filme não encontrado!" })
+  if (!existing) {
+    return res.status(404).json({ message: "Filme não encontrado" });
   }
 
-  const deleteUser = await db.delete().from('users').where({ id })
+  await db("movies")
+    .where({ id })
+    .delete();
 
-  console.log('Remover', deleteUser)
-
-return res.status(204)
+  return res.status(204).send();
 });
 
 app.listen(PORT, () => {
